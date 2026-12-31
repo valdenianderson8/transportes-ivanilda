@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#123b32">
+  <meta name="description" content="Gestão de fretes, viagens e financeiro - Transportes Ivanilda">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <title>Transportes Ivanilda</title>
+</head>
+<body>
+  <div id="loginScreen" class="login-wrap">
+    <form id="loginForm" class="login-card">
+      <div class="brand-mark">🚚</div>
+      <div class="brand-title">TRANSPORTES <strong>IVANILDA</strong></div>
+      <p class="muted">Gestão de fretes e finanças</p>
+      <label>E-mail<input id="email" type="email" autocomplete="username" placeholder="seu@email.com" required></label>
+      <label>Senha<input id="password" type="password" autocomplete="current-password" placeholder="Sua senha" required></label>
+      <button class="primary full" type="submit">Entrar</button>
+      <p id="loginMessage" class="small muted">Configure o Supabase para habilitar os acessos de Ivanilda e do segundo usuário.</p>
+    </form>
+  </div>
+
+  <div id="app" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark small-mark">🚚</span><div>TRANSPORTES<br><strong>IVANILDA</strong></div></div>
+      <nav id="sideNav">
+        <button class="nav-item active" data-page="dashboard">▦ <span>Início</span></button>
+        <button class="nav-item" data-page="trips">⇄ <span>Viagens</span></button>
+        <button class="nav-item" data-page="pending">◷ <span>Pendências</span></button>
+        <button class="nav-item" data-page="fleet">▤ <span>Cadastros</span></button>
+        <button class="nav-item" data-page="reports">▥ <span>Relatórios</span></button>
+      </nav>
+      <div class="sidebar-bottom"><span id="userLabel">Usuário</span><button id="logoutBtn" class="text-button">Sair</button></div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div><div class="eyebrow">GESTÃO DE FRETES E FINANÇAS</div><h1 id="pageTitle">Visão geral</h1></div>
+        <div class="top-actions"><span class="cloud-status" id="syncStatus">● Aguardando conexão</span><button class="primary" id="newTripTop">＋ Nova viagem</button></div>
+      </header>
+
+      <section id="dashboardPage" class="page">
+        <div class="welcome-row"><div><h2>Resumo financeiro</h2><p class="muted">Acompanhe a operação em um só lugar.</p></div><span class="date-chip" id="today"></span></div>
+        <div class="metric-grid">
+          <article class="metric featured"><span>Saldo de caixa</span><strong id="cashBalance">R$ 0,00</strong><small>Recebimentos em dinheiro/Pix menos pagamentos efetuados</small></article>
+          <article class="metric"><span>Fretes a receber</span><strong id="toReceive">R$ 0,00</strong><small>Saldo pendente dos fretes</small></article>
+          <article class="metric"><span>Contas a pagar</span><strong id="toPay">R$ 0,00</strong><small>Despesas ainda não quitadas</small></article>
+          <article class="metric"><span>Resultado acumulado</span><strong id="netResult">R$ 0,00</strong><small>Receitas de frete menos despesas lançadas</small></article>
+        </div>
+        <div class="content-grid">
+          <article class="panel"><div class="panel-head"><div><h3>Viagens recentes</h3><p class="muted">Últimos registros cadastrados</p></div><button class="text-button" data-goto="trips">Ver todas →</button></div><div id="recentTrips" class="empty-state">Nenhuma viagem cadastrada.</div></article>
+          <article class="panel"><div class="panel-head"><div><h3>Precisa de atenção</h3><p class="muted">Recebimentos e despesas pendentes</p></div><button class="text-button" data-goto="pending">Ver pendências →</button></div><div id="attentionList" class="empty-state">Nenhuma pendência registrada.</div></article>
+        </div>
+      </section>
+
+      <section id="tripsPage" class="page hidden">
+        <div class="toolbar"><div><h2>Viagens</h2><p class="muted">Cada viagem mantém seu próprio histórico, mesmo após o encerramento.</p></div><button class="primary" id="newTrip">＋ Cadastrar viagem</button></div>
+        <div class="filters"><input id="tripSearch" placeholder="Buscar por número, origem, destino ou contratante"><select id="tripFilter"><option value="all">Todas as viagens</option><option value="receivable">Com frete a receber</option><option value="clear">Frete quitado</option></select></div>
+        <div id="tripList" class="panel table-wrap"></div>
+      </section>
+
+      <section id="pendingPage" class="page hidden">
+        <div class="toolbar"><div><h2>Pendências</h2><p class="muted">Tudo que falta receber ou pagar, agrupado por viagem.</p></div></div>
+        <div class="metric-grid compact"><article class="metric"><span>Total a receber</span><strong id="pendingReceivable">R$ 0,00</strong></article><article class="metric"><span>Total a pagar</span><strong id="pendingPayable">R$ 0,00</strong></article></div>
+        <div class="content-grid"><article class="panel"><h3>Fretes a receber</h3><div id="receivableList" class="empty-state">Nenhum valor pendente.</div></article><article class="panel"><h3>Despesas a pagar</h3><div id="payableList" class="empty-state">Nenhuma despesa pendente.</div></article></div>
+      </section>
+
+      <section id="fleetPage" class="page hidden">
+        <div class="toolbar"><div><h2>Cadastros</h2><p class="muted">Gerencie caminhões, motoristas e contratantes.</p></div></div>
+        <div class="content-grid">
+          <article class="panel"><div class="panel-head"><h3>Caminhões</h3><button class="secondary" id="addTruck">＋ Novo</button></div><div id="truckList" class="simple-list empty-state">Nenhum caminhão cadastrado.</div></article>
+          <article class="panel"><div class="panel-head"><h3>Motoristas</h3><button class="secondary" id="addDriver">＋ Novo</button></div><div id="driverList" class="simple-list empty-state">Nenhum motorista cadastrado.</div></article>
+          <article class="panel"><div class="panel-head"><h3>Contratantes</h3><button class="secondary" id="addClient">＋ Novo</button></div><div id="clientList" class="simple-list empty-state">Nenhum contratante cadastrado.</div></article>
+        </div>
+        <p class="note">Ao trocar o motorista de um caminhão, as viagens antigas continuam vinculadas ao motorista que realmente realizou cada viagem.</p>
+      </section>
+
+      <section id="reportsPage" class="page hidden">
+        <div class="toolbar"><div><h2>Relatórios</h2><p class="muted">Visão geral dos valores registrados no sistema.</p></div><button class="secondary" id="exportCsv">Exportar viagens (CSV)</button></div>
+        <div class="metric-grid"><article class="metric"><span>Fretes contratados</span><strong id="reportFreights">R$ 0,00</strong></article><article class="metric"><span>Recebido</span><strong id="reportReceived">R$ 0,00</strong></article><article class="metric"><span>Despesas lançadas</span><strong id="reportExpenses">R$ 0,00</strong></article><article class="metric"><span>Resultado operacional</span><strong id="reportProfit">R$ 0,00</strong></article></div>
+        <article class="panel"><h3>Observação sobre os valores</h3><p class="muted">Combustível recebido como pagamento é registrado como recebimento do frete e gera automaticamente uma despesa de combustível vinculada. Assim, não é preciso lançar a mesma operação duas vezes. O saldo de caixa considera apenas entradas e saídas em dinheiro/Pix efetivamente movimentadas; combustível recebido não aumenta o dinheiro disponível.</p></article>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="modal">
+    <form method="dialog" id="modalForm" class="modal-card">
+      <div class="modal-head"><h2 id="modalTitle">Novo registro</h2><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div>
+      <div id="modalBody"></div>
+      <div class="modal-actions"><button class="secondary" value="cancel">Cancelar</button><button class="primary" id="modalSave" type="submit" value="default">Salvar</button></div>
+    </form>
+  </dialog>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="app.js"></script>
+</body>
+</html>

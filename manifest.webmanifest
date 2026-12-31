@@ -1,0 +1,10 @@
+{
+  "name": "Transportes Ivanilda",
+  "short_name": "Ivanilda",
+  "description": "Gestão de fretes e finanças",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f4f7f5",
+  "theme_color": "#123b32",
+  "icons": [{"src":"assets/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
