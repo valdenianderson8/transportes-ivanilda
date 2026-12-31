@@ -33,7 +33,32 @@ function renderFleet(){
  truckEl.innerHTML=state.trucks.length?state.trucks.map(t=>`<div class="simple-item"><div><b>${esc(t.name)}</b><small>${esc(t.plate||"")}</small></div><div style="display:flex;align-items:center;gap:8px"><button type="button" class="link-button" data-edit-truck="${t.id}">Editar</button><button type="button" class="link-button danger" data-delete-truck="${t.id}">Excluir</button></div></div>`).join(""):'<div class="empty-state">Nenhum caminhão cadastrado.</div>';
  document.querySelectorAll("[data-edit-truck]").forEach(b=>b.onclick=()=>editTruck(b.dataset.editTruck));
  document.querySelectorAll("[data-delete-truck]").forEach(b=>b.onclick=()=>deleteTruck(b.dataset.deleteTruck));
- for(const [key,label,arr,extra] of [["driver","motorista",state.drivers,d=>d.phone||""],["client","contratante",state.clients,c=>c.document||""]]){const el=$(key==="driver"?"driverList":"clientList");el.innerHTML=arr.length?arr.map(x=>`<div class="simple-item"><div><b>${esc(x.name)}</b><small>${esc(extra(x))}</small></div><span class="status ${x.active===false?"neutral":"ok"}">${x.active===false?"Inativo":"Ativo"}</span></div>`).join(""):`Nenhum ${label} cadastrado.`}
+ const driverEl=$("driverList");
+ driverEl.innerHTML=state.drivers.length?state.drivers.map(d=>`<div class="simple-item"><div><b>${esc(d.name)}</b><small>${esc(d.phone||"")}</small></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="status ${d.active===false?"neutral":"ok"}">${d.active===false?"Inativo":"Ativo"}</span><button type="button" class="link-button" data-edit-driver="${d.id}">Editar</button><button type="button" class="link-button danger" data-delete-driver="${d.id}">Excluir</button></div></div>`).join(""):'<div class="empty-state">Nenhum motorista cadastrado.</div>';
+ const clientEl=$("clientList");
+ clientEl.innerHTML=state.clients.length?state.clients.map(c=>`<div class="simple-item"><div><b>${esc(c.name)}</b><small>${esc(c.document||"")}</small></div><div style="display:flex;align-items:center;gap:8px"><button type="button" class="link-button" data-edit-client="${c.id}">Editar</button><button type="button" class="link-button danger" data-delete-client="${c.id}">Excluir</button></div></div>`).join(""):'<div class="empty-state">Nenhum contratante cadastrado.</div>';
+ document.querySelectorAll("[data-edit-driver]").forEach(b=>b.onclick=()=>editPerson("driver",b.dataset.editDriver));
+ document.querySelectorAll("[data-delete-driver]").forEach(b=>b.onclick=()=>deletePerson("driver",b.dataset.deleteDriver));
+ document.querySelectorAll("[data-edit-client]").forEach(b=>b.onclick=()=>editPerson("client",b.dataset.editClient));
+ document.querySelectorAll("[data-delete-client]").forEach(b=>b.onclick=()=>deletePerson("client",b.dataset.deleteClient));
+}
+function editPerson(kind,id){
+ const isDriver=kind==="driver", arr=isDriver?state.drivers:state.clients, person=arr.find(x=>x.id===id);
+ if(!person)return;
+ const table=isDriver?"drivers":"clients", title=isDriver?"motorista":"contratante", extraCol=isDriver?"phone":"document", extraLabel=isDriver?"Telefone":"CPF/CNPJ";
+ const html=`<div class="form-grid"><div class="wide">${field(isDriver?"Nome do motorista":"Nome da empresa ou pessoa","name")}</div>${field(extraLabel,"extra","text",false)}${isDriver?field("Situação","active","text",true,[{value:"true",label:"Ativo"},{value:"false",label:"Inativo"}]):""}</div>`;
+ showModal(`Editar ${title}`,html,async d=>{if(!d.name.trim()){toast("Informe o nome.");return false}const changes={name:d.name.trim(),[extraCol]:d.extra.trim()||null};if(isDriver)changes.active=d.active==="true";const {error}=await db.from(table).update(changes).eq("id",id).eq("company_id",state.companyId);if(error)throw error;await loadCloudData();toast(`${isDriver?"Motorista":"Contratante"} atualizado.`)});
+ $("modalBody").querySelector('[name="name"]').value=person.name||"";
+ $("modalBody").querySelector('[name="extra"]').value=person[extraCol]||"";
+ if(isDriver)$("modalBody").querySelector('[name="active"]').value=person.active===false?"false":"true";
+}
+async function deletePerson(kind,id){
+ const isDriver=kind==="driver",arr=isDriver?state.drivers:state.clients,person=arr.find(x=>x.id===id);if(!person)return;
+ const table=isDriver?"drivers":"clients",label=isDriver?"motorista":"contratante";
+ if(!confirm(`Excluir o ${label} "${person.name}"? Esta ação não pode ser desfeita.`))return;
+ const {error}=await db.from(table).delete().eq("id",id).eq("company_id",state.companyId);
+ if(error){if(error.code==="23503"||/foreign key/i.test(error.message||"")){toast(`Este ${label} está vinculado a uma viagem e não pode ser excluído. Preserve o histórico e, no caso do motorista, marque-o como inativo.`);return}throw error}
+ await loadCloudData();toast(`${isDriver?"Motorista":"Contratante"} excluído.`)
 }
 function editTruck(id){const t=state.trucks.find(x=>x.id===id);if(!t)return;showModal("Editar caminhão",`<div class="form-grid"><div class="wide">${field("Identificação / modelo","name")}</div>${field("Placa","plate","text",false)}</div>`,async d=>{if(!d.name.trim()){toast("Informe a identificação do caminhão.");return false}const {error}=await db.from("trucks").update({name:d.name.trim(),plate:d.plate.trim()||null}).eq("id",id).eq("company_id",state.companyId);if(error)throw error;await loadCloudData();toast("Caminhão atualizado.")});$("modalBody").querySelector('[name="name"]').value=t.name||"";$("modalBody").querySelector('[name="plate"]').value=t.plate||""}
 async function deleteTruck(id){const t=state.trucks.find(x=>x.id===id);if(!t)return;if(!confirm(`Excluir o caminhão "${t.name}"${t.plate?" - "+t.plate:""}? Esta ação não pode ser desfeita.`))return;const {error}=await db.from("trucks").delete().eq("id",id).eq("company_id",state.companyId);if(error){if(error.code==="23503"||/foreign key/i.test(error.message||"")){toast("Este caminhão está vinculado a uma viagem e não pode ser excluído.");return}throw error}await loadCloudData();toast("Caminhão excluído.")}
