@@ -63,6 +63,39 @@ async function deletePerson(kind,id){
 function editTruck(id){const t=state.trucks.find(x=>x.id===id);if(!t)return;showModal("Editar caminhão",`<div class="form-grid"><div class="wide">${field("Identificação / modelo","name")}</div>${field("Placa","plate","text",false)}</div>`,async d=>{if(!d.name.trim()){toast("Informe a identificação do caminhão.");return false}const {error}=await db.from("trucks").update({name:d.name.trim(),plate:d.plate.trim()||null}).eq("id",id).eq("company_id",state.companyId);if(error)throw error;await loadCloudData();toast("Caminhão atualizado.")});$("modalBody").querySelector('[name="name"]').value=t.name||"";$("modalBody").querySelector('[name="plate"]').value=t.plate||""}
 async function deleteTruck(id){const t=state.trucks.find(x=>x.id===id);if(!t)return;if(!confirm(`Excluir o caminhão "${t.name}"${t.plate?" - "+t.plate:""}? Esta ação não pode ser desfeita.`))return;const {error}=await db.from("trucks").delete().eq("id",id).eq("company_id",state.companyId);if(error){if(error.code==="23503"||/foreign key/i.test(error.message||"")){toast("Este caminhão está vinculado a uma viagem e não pode ser excluído.");return}throw error}await loadCloudData();toast("Caminhão excluído.")}
 
+let brazilCities = null;
+let brazilCitiesPromise = null;
+async function loadBrazilCities(){
+ if(brazilCities) return brazilCities;
+ if(!brazilCitiesPromise){
+  brazilCitiesPromise=fetch("https://servicodados.ibge.gov.br/api/v1/localidades/municipios?orderBy=nome")
+   .then(r=>{if(!r.ok)throw new Error("Não foi possível consultar a lista de municípios do IBGE.");return r.json()})
+   .then(items=>{
+    brazilCities=items.map(m=>{
+     const uf=m.microrregiao?.mesorregiao?.UF?.sigla || m["regiao-imediata"]?.["regiao-intermediaria"]?.UF?.sigla || m["regiao-imediata"]?.UF?.sigla;
+     return uf?`${m.nome} (${uf})`:m.nome;
+    }).sort((a,b)=>a.localeCompare(b,"pt-BR"));
+    return brazilCities;
+   }).catch(err=>{brazilCitiesPromise=null;throw err});
+ }
+ return brazilCitiesPromise;
+}
+function cityField(label,name){return `<label class="field">${label}<input name="${name}" type="text" list="${name}Cities" placeholder="Digite o nome da cidade" autocomplete="off" required><datalist id="${name}Cities"></datalist><small class="muted">Sugestões de municípios do Brasil (cidade e UF).</small></label>`}
+function bindCitySuggestions(){
+ ["origin","destination"].forEach(name=>{
+  const input=$("modalBody").querySelector(`[name="${name}"]`), list=$("${name}Cities");
+  if(!input||!list)return;
+  let cities=[];
+  const update=()=>{
+   const q=input.value.trim().toLocaleLowerCase("pt-BR");
+   if(!q){list.innerHTML="";return}
+   const matches=cities.filter(c=>c.toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g,"").includes(q.normalize("NFD").replace(/[\u0300-\u036f]/g,""))).slice(0,30);
+   list.innerHTML=matches.map(c=>`<option value="${esc(c)}"></option>`).join("");
+  };
+  input.addEventListener("input",update);
+  input.addEventListener("focus",async()=>{try{cities=await loadBrazilCities();update()}catch(e){console.error(e);toast("Não foi possível carregar as cidades. Você ainda pode digitar manualmente.")}}, {once:true});
+ });
+}
 function field(label,name,type="text",required=true,opts=null){return `<label class="field">${label}${opts?`<select name="${name}" ${required?"required":""}>${opts.map(o=>`<option value="${esc(o.value)}">${esc(o.label)}</option>`).join("")}</select>`:`<input name="${name}" type="${type}" ${required?"required":""} ${type==="number"?'min="0" step="0.01"':''}>`}</label>`}
 function showModal(title,html,onSave){$("modalTitle").textContent=title;$("modalBody").innerHTML=html;$("modal").showModal();$("modalForm").onsubmit=async ev=>{ev.preventDefault();const data=Object.fromEntries(new FormData($("modalForm")).entries());try{if(await onSave(data)!==false){$("modal").close();render()}}catch(e){$err(e)}}}
 function nextTripNumber(){return state.trips.reduce((m,t)=>Math.max(m,Number(t.number)||0),0)+1}
@@ -71,7 +104,8 @@ function newTrip(){
  const trucks=state.trucks.filter(x=>x.active!==false);
  const clients=state.clients;
  const selectField=(label,name,items,emptyLabel,format)=>`<label class="field">${label}<select name="${name}">${items.length===1?`<option value="${items[0].id}" selected>${esc(format(items[0]))}</option>`:`<option value="">${emptyLabel}</option>${items.map(x=>`<option value="${x.id}">${esc(format(x))}</option>`).join("")}`}</select></label>`;
- showModal("Cadastrar viagem",`<div class="form-grid">${field("Número da viagem","number","number")}${field("Data","date","date")}<div class="wide">${field("Origem","origin")}</div><div class="wide">${field("Destino","destination")}</div>${field("Valor total do frete (R$)","freight","number")}${selectField("Motorista","driverId",drivers,"Selecionar motorista",x=>x.name)}${selectField("Caminhão","truckId",trucks,"Selecionar caminhão",x=>`${x.name} ${x.plate||""}`)}${selectField("Contratante","clientId",clients,"Não informado",x=>x.name)}${field("Percentual do motorista (%)","driverPercent","number")}</div>`,async d=>{if(Number(d.freight)<=0){toast("Informe um frete maior que zero.");return false}const row={id:crypto.randomUUID(),company_id:state.companyId,trip_number:Number(d.number)||nextTripNumber(),trip_date:d.date,origin:d.origin,destination:d.destination,freight_amount:Number(d.freight),freight_total:Number(d.freight),driver_id:d.driverId||null,truck_id:d.truckId||null,client_id:d.clientId||null,driver_percent:Number(d.driverPercent||14)};const {error}=await db.from("trips").insert(row);if(error)throw error;await loadCloudData();toast("Viagem salva na nuvem.")});
+ showModal("Cadastrar viagem",`<div class="form-grid">${field("Número da viagem","number","number")}${field("Data","date","date")}<div class="wide">${cityField("Origem","origin")}</div><div class="wide">${cityField("Destino","destination")}</div>${field("Valor total do frete (R$)","freight","number")}${selectField("Motorista","driverId",drivers,"Selecionar motorista",x=>x.name)}${selectField("Caminhão","truckId",trucks,"Selecionar caminhão",x=>`${x.name} ${x.plate||""}`)}${selectField("Contratante","clientId",clients,"Não informado",x=>x.name)}${field("Percentual do motorista (%)","driverPercent","number")}</div>`,async d=>{if(Number(d.freight)<=0){toast("Informe um frete maior que zero.");return false}const row={id:crypto.randomUUID(),company_id:state.companyId,trip_number:Number(d.number)||nextTripNumber(),trip_date:d.date,origin:d.origin,destination:d.destination,freight_amount:Number(d.freight),freight_total:Number(d.freight),driver_id:d.driverId||null,truck_id:d.truckId||null,client_id:d.clientId||null,driver_percent:Number(d.driverPercent||14)};const {error}=await db.from("trips").insert(row);if(error)throw error;await loadCloudData();toast("Viagem salva na nuvem.")});
+ bindCitySuggestions();
  const n=$("modalBody").querySelector('[name="number"]');n.value=nextTripNumber();$("modalBody").querySelector('[name="date"]').value=new Date().toISOString().slice(0,10);$("modalBody").querySelector('[name="driverPercent"]').value=14;
 }
 function openTrip(id){const t=state.trips.find(x=>x.id===id);if(!t)return;const receipts=(t.receipts||[]).map(r=>`<div class="simple-item"><div><b>${esc(r.method==="fuel"?"Combustível":r.method==="pix"?"Pix":"Dinheiro")} · ${money(r.amount)}</b><small>${fmtDate(r.date)} ${esc(r.note||"")}</small></div><span class="status ok">Recebido</span></div>`).join("")||'<p class="muted small">Nenhum recebimento.</p>';const expenses=(t.expenses||[]).map(e=>`<div class="simple-item"><div><b>${esc(e.description)} · ${money(e.amount)}</b><small>${esc(e.category)} · Pago ${money(expensePaid(e))} · Falta ${money(expensePending(e))}</small></div><button class="link-button" data-pay="${e.id}">Registrar pagamento</button></div>`).join("")||'<p class="muted small">Nenhuma despesa.</p>';showModal(`Viagem ${t.number} · ${t.origin} → ${t.destination}`,`<p class="muted small">${fmtDate(t.date)} · ${esc(t.truckName)} · ${esc(t.driverName)} · ${esc(t.clientName)}</p><div class="metric-grid compact"><div class="metric"><span>Frete</span><strong>${money(t.freight)}</strong></div><div class="metric"><span>Falta receber</span><strong>${money(tripPending(t))}</strong></div></div><h3>Recebimentos</h3>${receipts}<button type="button" class="secondary" id="addReceipt">＋ Registrar recebimento</button><hr><h3>Despesas</h3>${expenses}<button type="button" class="secondary" id="addExpense">＋ Lançar despesa</button><p class="note">Motorista: ${t.driverPercent}% do frete = ${money(t.freight*t.driverPercent/100)}. Adiantamentos e pagamentos devem ser lançados nas despesas.</p>`,()=>true);$("addReceipt").onclick=()=>{$("modal").close();addReceipt(t.id)};$("addExpense").onclick=()=>{$("modal").close();addExpense(t.id)};document.querySelectorAll("[data-pay]").forEach(b=>b.onclick=()=>{$("modal").close();payExpense(`${t.id}:${b.dataset.pay}`)})}
