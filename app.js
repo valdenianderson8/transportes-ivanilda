@@ -83,7 +83,7 @@ async function loadBrazilCities(){
 function cityField(label,name){return `<label class="field">${label}<input name="${name}" type="text" list="${name}Cities" placeholder="Digite o nome da cidade" autocomplete="off" required><datalist id="${name}Cities"></datalist><small class="muted">Sugestões de municípios do Brasil (cidade e UF).</small></label>`}
 function bindCitySuggestions(){
  ["origin","destination"].forEach(name=>{
-  const input=$("modalBody").querySelector(`[name="${name}"]`), list=$("${name}Cities");
+  const input=$("modalBody").querySelector(`[name="${name}"]`), list=document.getElementById(`${name}Cities`);
   if(!input||!list)return;
   let cities=[];
   const update=()=>{
