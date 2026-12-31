@@ -44,12 +44,12 @@
 
       <section id="dashboardPage" class="page">
         <div class="welcome-row"><div><h2>Resumo financeiro</h2><p class="muted">Acompanhe a operação em um só lugar.</p></div><span class="date-chip" id="today"></span></div>
-        <div class="metric-grid">
-          <article class="metric featured"><span>Saldo de caixa</span><strong id="cashBalance">R$ 0,00</strong><small>Recebimentos em dinheiro/Pix menos pagamentos efetuados</small></article>
-          <article class="metric"><span>Fretes a receber</span><strong id="toReceive">R$ 0,00</strong><small>Saldo pendente dos fretes</small></article>
-          <article class="metric"><span>Contas a pagar</span><strong id="toPay">R$ 0,00</strong><small>Despesas ainda não quitadas</small></article>
-          <article class="metric"><span>Resultado acumulado</span><strong id="netResult">R$ 0,00</strong><small>Receitas de frete menos despesas lançadas</small></article>
-        </div>
+        <div class="panel-head month-heading"><div><h3>Resumo do mês</h3><p class="muted" id="dashboardMonth"></p></div></div><div class="metric-grid">
+          <article class="metric featured"><span>Fretes contratados</span><strong id="reportFreights">R$ 0,00</strong><small>Viagens cadastradas neste mês</small></article>
+          <article class="metric"><span>Recebido</span><strong id="reportReceived">R$ 0,00</strong><small>Recebimentos realizados neste mês</small></article>
+          <article class="metric"><span>Despesas lançadas</span><strong id="reportExpenses">R$ 0,00</strong><small>Despesas registradas neste mês</small></article>
+          <article class="metric"><span>Resultado operacional</span><strong id="reportProfit">R$ 0,00</strong><small>Recebido menos despesas do mês</small></article>
+        </div><div class="sr-only" aria-hidden="true"><span id="cashBalance"></span><span id="toReceive"></span><span id="toPay"></span><span id="netResult"></span></div>
         <div class="content-grid">
           <article class="panel"><div class="panel-head"><div><h3>Viagens recentes</h3><p class="muted">Últimos registros cadastrados</p></div><button class="text-button" data-goto="trips">Ver todas →</button></div><div id="recentTrips" class="empty-state">Nenhuma viagem cadastrada.</div></article>
           <article class="panel"><div class="panel-head"><div><h3>Precisa de atenção</h3><p class="muted">Recebimentos e despesas pendentes</p></div><button class="text-button" data-goto="pending">Ver pendências →</button></div><div id="attentionList" class="empty-state">Nenhuma pendência registrada.</div></article>
@@ -79,9 +79,11 @@
       </section>
 
       <section id="reportsPage" class="page hidden">
-        <div class="toolbar"><div><h2>Relatórios</h2><p class="muted">Visão geral dos valores registrados no sistema.</p></div><button class="secondary" id="exportCsv">Exportar viagens (CSV)</button></div>
-        <div class="metric-grid"><article class="metric"><span>Fretes contratados</span><strong id="reportFreights">R$ 0,00</strong></article><article class="metric"><span>Recebido</span><strong id="reportReceived">R$ 0,00</strong></article><article class="metric"><span>Despesas lançadas</span><strong id="reportExpenses">R$ 0,00</strong></article><article class="metric"><span>Resultado operacional</span><strong id="reportProfit">R$ 0,00</strong></article></div>
-        <article class="panel"><h3>Observação sobre os valores</h3><p class="muted">Combustível recebido como pagamento é registrado como recebimento do frete e gera automaticamente uma despesa de combustível vinculada. Assim, não é preciso lançar a mesma operação duas vezes. O saldo de caixa considera apenas entradas e saídas em dinheiro/Pix efetivamente movimentadas; combustível recebido não aumenta o dinheiro disponível.</p></article>
+        <div class="toolbar"><div><h2>Relatórios</h2><p class="muted">Consulte os resultados e gere um documento profissional em PDF.</p></div><button class="secondary" id="exportCsv">Exportar viagens (CSV)</button></div>
+        <div class="panel report-filter"><div class="form-grid"><label class="field">Data inicial<input id="reportStart" type="date"></label><label class="field">Data final<input id="reportEnd" type="date"></label></div><div class="report-actions"><button class="secondary" id="clearReportDates">Limpar período</button><button class="primary" id="exportPdf">Visualizar / baixar PDF</button></div></div>
+        <div class="metric-grid"><article class="metric"><span>Fretes contratados</span><strong id="reportPeriodFreight">R$ 0,00</strong></article><article class="metric"><span>Recebido</span><strong id="reportPeriodReceived">R$ 0,00</strong></article><article class="metric"><span>Despesas lançadas</span><strong id="reportPeriodExpenses">R$ 0,00</strong></article><article class="metric featured"><span>Resultado operacional</span><strong id="reportPeriodResult">R$ 0,00</strong></article></div>
+        <article class="panel table-wrap"><h3>Detalhamento das viagens</h3><table class="data-table"><thead><tr><th>Data</th><th>Viagem</th><th>Trecho</th><th>Contratante</th><th>Frete</th><th>Recebido</th><th>Pendente</th><th>Despesas</th></tr></thead><tbody id="reportTableBody"></tbody></table></article>
+        <article class="panel"><h3>Critério dos valores</h3><p class="muted">O período filtra as viagens pela data da viagem. Os recebimentos e despesas exibidos no detalhamento pertencem às viagens incluídas. Combustível recebido como pagamento gera despesa compensatória automática e não representa entrada de dinheiro em caixa.</p></article>
       </section>
     </main>
   </div>
