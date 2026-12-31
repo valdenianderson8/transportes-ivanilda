@@ -80,20 +80,24 @@ async function loadBrazilCities(){
  }
  return brazilCitiesPromise;
 }
-function cityField(label,name){return `<label class="field">${label}<input name="${name}" type="text" list="${name}Cities" placeholder="Digite o nome da cidade" autocomplete="off" required><datalist id="${name}Cities"></datalist><small class="muted">Sugestões de municípios do Brasil (cidade e UF).</small></label>`}
+function cityField(label,name){return `<label class="field city-field">${label}<input name="${name}" type="text" placeholder="Digite o nome da cidade" autocomplete="off" required><div class="city-suggestions hidden" id="${name}Cities" role="listbox"></div><small class="muted">Sugestões de municípios do Brasil (cidade e UF).</small></label>`}
+function normalizeCityText(value){return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt-BR").trim()}
 function bindCitySuggestions(){
  ["origin","destination"].forEach(name=>{
   const input=$("modalBody").querySelector(`[name="${name}"]`), list=document.getElementById(`${name}Cities`);
   if(!input||!list)return;
   let cities=[];
   const update=()=>{
-   const q=input.value.trim().toLocaleLowerCase("pt-BR");
-   if(!q){list.innerHTML="";return}
-   const matches=cities.filter(c=>c.toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g,"").includes(q.normalize("NFD").replace(/[\u0300-\u036f]/g,""))).slice(0,30);
-   list.innerHTML=matches.map(c=>`<option value="${esc(c)}"></option>`).join("");
+   const q=normalizeCityText(input.value);
+   if(!q){list.innerHTML="";list.classList.add("hidden");return}
+   const matches=cities.filter(c=>normalizeCityText(c).includes(q)).slice(0,30);
+   list.innerHTML=matches.map(c=>`<button type="button" class="city-option" role="option">${esc(c)}</button>`).join("");
+   list.classList.toggle("hidden",matches.length===0);
   };
   input.addEventListener("input",update);
   input.addEventListener("focus",async()=>{try{cities=await loadBrazilCities();update()}catch(e){console.error(e);toast("Não foi possível carregar as cidades. Você ainda pode digitar manualmente.")}}, {once:true});
+  list.addEventListener("pointerdown",ev=>{const option=ev.target.closest(".city-option");if(!option)return;ev.preventDefault();input.value=option.textContent;list.classList.add("hidden");list.innerHTML="";input.focus()});
+  input.addEventListener("blur",()=>setTimeout(()=>list.classList.add("hidden"),150));
  });
 }
 function field(label,name,type="text",required=true,opts=null){return `<label class="field">${label}${opts?`<select name="${name}" ${required?"required":""}>${opts.map(o=>`<option value="${esc(o.value)}">${esc(o.label)}</option>`).join("")}</select>`:`<input name="${name}" type="${type}" ${required?"required":""} ${type==="number"?'min="0" step="0.01"':''}>`}</label>`}
